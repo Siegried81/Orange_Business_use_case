@@ -1,0 +1,6 @@
+/// Folder written by scripts/export_powerbi.py (keep the trailing backslash).
+expression DataFolder = "D:\Users\Siegried\Desktop\Becode\Orange_Business_use_case\app\powerbi_data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 48384c84-f27c-4f5e-9b62-994196f44390
+
+	annotation PBI_ResultType = Text
+

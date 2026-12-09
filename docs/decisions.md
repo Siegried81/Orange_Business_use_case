@@ -48,7 +48,7 @@ Decisions that still hold, with the reason and when to revisit. How the code got
 
 ## Delivery
 
-**Power BI reads a CSV export (2026-09-30).** `scripts/export_powerbi.py`, because Power BI has no SQLite connector. The report is a PBIP project, so measures and visuals are diffable text. Its `DataFolder` parameter is an absolute local path and the quadrant threshold is restated in the model. Revisit if the report must refresh elsewhere.
+**Power BI reads a CSV export (2026-09-30).** `scripts/export_powerbi.py`, because Power BI has no SQLite connector. The report is a PBIP project, so measures and visuals are diffable text. Its `DataFolder` parameter is an absolute local path and the quadrant threshold is restated in the model. Revisit if the report must refresh elsewhere. The model is saved as TMDL since 2026-12-09, so the export checks `DataFolder` in `definition/expressions.tmdl`.
 
 **The radar is drawn on cartesian axes (2026-10-16).** Streamlit's `on_select` never reports a click on a `Scatterpolar` trace. Revisit if Streamlit adds polar selection events.
 

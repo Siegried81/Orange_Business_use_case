@@ -7,7 +7,6 @@ model types, or a model pointing at another machine's folder.
 
 import csv
 import importlib.util
-import json
 import os
 import sqlite3
 
@@ -103,10 +102,12 @@ class TestCleanSignal:
 
 class TestDataFolder:
     def _model(self, tmp_path, folder):
-        expression = f'"{folder}" meta [IsParameterQuery = true, Type = "Text"]'
-        path = tmp_path / "model.bim"
+        """An expressions.tmdl shaped like the one Power BI Desktop saves."""
+        path = tmp_path / "expressions.tmdl"
         path.write_text(
-            json.dumps({"model": {"expressions": [{"name": "DataFolder", "expression": expression}]}}),
+            "/// Folder written by scripts/export_powerbi.py (keep the trailing backslash).\n"
+            f'expression DataFolder = "{folder}" meta [IsParameterQuery = true, Type = "Text"]\n'
+            "\tlineageTag: 00000000-0000-0000-0000-000000000000\n",
             encoding="utf-8",
         )
         return str(path)
@@ -123,6 +124,10 @@ class TestDataFolder:
 
     def test_repo_model_declares_a_data_folder(self):
         assert export_powerbi.model_data_folder() is not None
+
+    def test_missing_model_is_flagged(self, tmp_path, capsys):
+        assert export_powerbi.check_data_folder(str(tmp_path / "absent.tmdl"), str(tmp_path)) is False
+        assert "DataFolder parameter points to" in capsys.readouterr().out
 
 
 class TestMainIsReadOnly:
@@ -165,15 +170,13 @@ class TestMainIsReadOnly:
     def test_model_types_the_count_and_uses_it_in_the_quadrant(self):
         path = os.path.join(
             os.path.dirname(os.path.dirname(__file__)),
-            "app", "innovation_radar_dashboard.SemanticModel", "model.bim",
+            "app", "innovation_radar_dashboard.SemanticModel", "definition", "tables", "Scores.tmdl",
         )
         with open(path, encoding="utf-8") as f:
-            model = json.load(f)
-        scores = next(t for t in model["model"]["tables"] if t["name"] == "Scores")
-        query = "".join(scores["partitions"][0]["source"]["expression"])
-        assert '{"linked_signals", Int64.Type}' in query
-        assert '[linked_signals] = 0 then "Insufficient Evidence"' in query
-        assert any(c.get("sourceColumn") == "linked_signals" for c in scores["columns"])
+            scores = f.read()
+        assert '{"linked_signals", Int64.Type}' in scores
+        assert '[linked_signals] = 0 then "Insufficient Evidence"' in scores
+        assert "sourceColumn: linked_signals" in scores
 
     def test_main_writes_the_six_files_the_model_reads(self, tmp_path, monkeypatch):
         db = tmp_path / "radar.db"

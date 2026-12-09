@@ -1,0 +1,20 @@
+relationship scores_to_space
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: Scores.opportunity_space_id
+	toColumn: 'Opportunity Spaces'.id
+
+relationship link_to_space
+	fromColumn: 'Opportunity Signals'.opportunity_space_id
+	toColumn: 'Opportunity Spaces'.id
+
+relationship link_to_signal
+	crossFilteringBehavior: bothDirections
+	fromColumn: 'Opportunity Signals'.signal_id
+	toColumn: Signals.id
+
+relationship asset_to_space
+	crossFilteringBehavior: bothDirections
+	fromColumn: Assets.opportunity_space_id
+	toColumn: 'Opportunity Spaces'.id
+
