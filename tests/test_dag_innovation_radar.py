@@ -94,14 +94,22 @@ def _install_airflow_stub(monkeypatch):
         pass
     airflow = types.ModuleType("airflow")
     airflow.DAG = _StubDAG
-    operators = types.ModuleType("airflow.operators")
-    python = types.ModuleType("airflow.operators.python")
-    python.PythonOperator = _StubPythonOperator
-    airflow.operators = operators
-    operators.python = python
+    # Same module path as Airflow 3, where PythonOperator lives in the
+    # standard provider.
+    names = [
+        "airflow.providers",
+        "airflow.providers.standard",
+        "airflow.providers.standard.operators",
+        "airflow.providers.standard.operators.python",
+    ]
+    parent = airflow
     monkeypatch.setitem(sys.modules, "airflow", airflow)
-    monkeypatch.setitem(sys.modules, "airflow.operators", operators)
-    monkeypatch.setitem(sys.modules, "airflow.operators.python", python)
+    for name in names:
+        module = types.ModuleType(name)
+        setattr(parent, name.rsplit(".", 1)[1], module)
+        monkeypatch.setitem(sys.modules, name, module)
+        parent = module
+    parent.PythonOperator = _StubPythonOperator
     return True
 
 

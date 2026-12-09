@@ -1,0 +1,346 @@
+table Scores
+	lineageTag: 5c35c543-528a-417c-ab99-943c0ad13e74
+
+	/// Display only: same threshold as STRONG_THRESHOLD in pipeline/config.py, applied in the Scores query.
+	measure 'Quadrant Threshold' = 7
+		formatString: 0
+		displayFolder: Quadrant
+		lineageTag: 5f9f1474-0de2-4153-8561-2d887e182160
+
+	/// Weighted attractiveness 0-10. Averaged, so totals and vertical levels stay on the 0-10 scale.
+	measure 'Attractiveness Score' = AVERAGE ( 'Scores'[Raw Attractiveness Score] )
+		formatString: 0.0
+		displayFolder: Scores
+		lineageTag: b8c455a2-cbf3-4a69-bffb-580356a6b7f6
+
+	measure 'Right-to-Win Score' = AVERAGE ( 'Scores'[Raw Right-to-Win Score] )
+		formatString: 0.0
+		displayFolder: Scores
+		lineageTag: b19ef1a0-959d-4435-8ce6-5138d0d34194
+
+	measure 'Urgency Score' = AVERAGE ( 'Scores'[Raw Urgency Score] )
+		formatString: 0.0
+		displayFolder: Scores
+		lineageTag: 01f0b38f-6774-4e20-8710-deaa2362e8a3
+
+	measure 'Market Signal Strength' = AVERAGE ( 'Scores'[Raw Market Signal Strength] )
+		formatString: 0.0
+		displayFolder: Scores\Sub-scores
+		lineageTag: a7f9e3e8-5e9b-4880-b7d4-fe0e2ee3b8fd
+
+	measure 'Source Diversity' = AVERAGE ( 'Scores'[Raw Source Diversity] )
+		formatString: 0.0
+		displayFolder: Scores\Sub-scores
+		lineageTag: 2c6a7270-14ef-4880-8a0e-679f15c9ec5e
+
+	measure 'Evidence Quality' = AVERAGE ( 'Scores'[Raw Evidence Quality] )
+		formatString: 0.0
+		displayFolder: Scores\Sub-scores
+		lineageTag: e9584359-66d0-4bf6-b5bb-a4e9357aa3d8
+
+	measure 'Novelty Momentum' = AVERAGE ( 'Scores'[Raw Novelty Momentum] )
+		formatString: 0.0
+		displayFolder: Scores\Sub-scores
+		lineageTag: 1da84d36-711a-4c9f-821f-6f14fa9b2bca
+
+	measure 'Strategic Relevance' = AVERAGE ( 'Scores'[Raw Strategic Relevance] )
+		formatString: 0.0
+		displayFolder: Scores\Sub-scores
+		lineageTag: 6afdb027-f92d-4d7e-99e0-4270fe6d43e9
+
+	measure 'Attractiveness Rank' =
+			IF (
+			    HASONEVALUE ( 'Opportunity Spaces'[id] ),
+			    RANKX ( ALLSELECTED ( 'Opportunity Spaces' ), [Attractiveness Score], , DESC, DENSE )
+			)
+		formatString: 0
+		displayFolder: Scores
+		lineageTag: 573b0839-23e2-4098-b5c1-49f856a3f826
+
+	measure '# Opportunity Spaces' = COUNTROWS ( 'Scores' )
+		formatString: #,0
+		displayFolder: Portfolio
+		lineageTag: 49ba1c4d-e57e-460c-988a-30c3303356a7
+
+	measure '# Quick Wins' = CALCULATE ( [# Opportunity Spaces], KEEPFILTERS ( 'Scores'[Quadrant] = "Quick Win" ) )
+		formatString: #,0
+		displayFolder: Quadrant
+		lineageTag: 4b97da2d-d991-4965-bbe2-59089936b703
+
+	measure '# Strategic Bets' = CALCULATE ( [# Opportunity Spaces], KEEPFILTERS ( 'Scores'[Quadrant] = "Strategic Bet" ) )
+		formatString: #,0
+		displayFolder: Quadrant
+		lineageTag: b6574242-cfdf-4fc9-934e-1ed2328483b7
+
+	measure '# Safe but not Hot' = CALCULATE ( [# Opportunity Spaces], KEEPFILTERS ( 'Scores'[Quadrant] = "Safe but not Hot" ) )
+		formatString: #,0
+		displayFolder: Quadrant
+		lineageTag: a41e27f4-82ed-49a4-9483-b6f4cfb01f0e
+
+	measure '# Deprioritize' = CALCULATE ( [# Opportunity Spaces], KEEPFILTERS ( 'Scores'[Quadrant] = "Deprioritize" ) )
+		formatString: #,0
+		displayFolder: Quadrant
+		lineageTag: 042cb66b-27eb-49c7-9689-cbbb23ce67af
+
+	measure '% Quick Wins' = DIVIDE ( [# Quick Wins], [# Opportunity Spaces] )
+		formatString: 0%
+		displayFolder: Quadrant
+		lineageTag: f6abffe4-191b-4eef-a4f8-29e4d5d294e7
+
+	measure 'Selected Opportunity' =
+			IF (
+			    HASONEVALUE ( 'Opportunity Spaces'[id] ),
+			    SELECTEDVALUE ( 'Opportunity Spaces'[Label] ) & "  ·  " & SELECTEDVALUE ( 'Opportunity Spaces'[Vertical] )
+			        & "  ·  " & SELECTEDVALUE ( 'Opportunity Spaces'[Use Case] ) & "  ×  " & SELECTEDVALUE ( 'Opportunity Spaces'[Technology] )
+			        & "  |  Attractiveness " & FORMAT ( [Attractiveness Score], "0.0" )
+			        & "  ·  Right-to-win " & FORMAT ( [Right-to-Win Score], "0.0" )
+			        & "  ·  " & SELECTEDVALUE ( 'Scores'[Quadrant] ),
+			    "No opportunity space selected. Go to Decision Matrix, right-click a bubble or a table row, then Drill through > this page."
+			)
+		displayFolder: Text
+		lineageTag: ab455b72-05c3-4798-8eef-aac07a900ad4
+
+	measure 'Evidence Quality Justification' = SELECTEDVALUE ( 'Scores'[Raw Evidence Quality Justification], "No opportunity space selected. Go to Decision Matrix, right-click a bubble or a table row, then Drill through > this page." )
+		displayFolder: Text
+		lineageTag: 24bebbd8-741f-4789-88e4-54ec02c72e10
+
+	measure 'Strategic Relevance Justification' = SELECTEDVALUE ( 'Scores'[Raw Strategic Relevance Justification], "No opportunity space selected. Go to Decision Matrix, right-click a bubble or a table row, then Drill through > this page." )
+		displayFolder: Text
+		lineageTag: 99a75291-ad32-4bcc-b3b9-1d2bdea0fe0d
+
+	measure 'Right-to-Win Justification' = SELECTEDVALUE ( 'Scores'[Raw Right-to-Win Justification], "No opportunity space selected. Go to Decision Matrix, right-click a bubble or a table row, then Drill through > this page." )
+		displayFolder: Text
+		lineageTag: 38a92e1c-4cb9-4401-b109-e91bad3610ef
+
+	measure 'Next Action Strategist' = SELECTEDVALUE ( 'Opportunity Spaces'[Next Action (Strategist)], "No opportunity space selected. Go to Decision Matrix, right-click a bubble or a table row, then Drill through > this page." )
+		displayFolder: Text
+		lineageTag: fa7ebb48-e270-4d0b-af85-efa11fe9b207
+
+	measure 'Next Action Sales' = SELECTEDVALUE ( 'Opportunity Spaces'[Next Action (Sales)], "No opportunity space selected. Go to Decision Matrix, right-click a bubble or a table row, then Drill through > this page." )
+		displayFolder: Text
+		lineageTag: be01ae4e-c59f-42cd-b39d-2ca2ef065a0f
+
+	measure 'Next Action Presales' = SELECTEDVALUE ( 'Opportunity Spaces'[Next Action (Presales)], "No opportunity space selected. Go to Decision Matrix, right-click a bubble or a table row, then Drill through > this page." )
+		displayFolder: Text
+		lineageTag: 94d4a1f5-8428-44e5-afe3-4d9b59d077d1
+
+	measure 'Last Scored At' = MAX ( 'Scores'[Scored At] )
+		formatString: yyyy-mm-dd hh:nn
+		displayFolder: Freshness
+		lineageTag: a24a392f-6848-4186-968f-a76827cfee15
+
+	measure 'Data As Of' =
+			"Data " & FORMAT ( MAX ( 'Export Info'[Exported At] ), "yyyy-mm-dd hh:nn" ) & " UTC"
+			    & " · scored " & FORMAT ( [Last Scored At], "yyyy-mm-dd" )
+		displayFolder: Freshness
+		lineageTag: b4fc258a-5566-4ceb-98c8-f5e61f739545
+
+	column id
+		dataType: int64
+		isHidden
+		lineageTag: 45b4ce57-82c9-4dd7-b599-aa562bdbb18c
+		summarizeBy: none
+		sourceColumn: id
+
+		annotation SummarizationSetBy = User
+
+	column opportunity_space_id
+		dataType: int64
+		isHidden
+		lineageTag: 3b47579e-56f8-4e7c-9038-9169919b3781
+		summarizeBy: none
+		sourceColumn: opportunity_space_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Market Signal Strength'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 318ee21b-e4ae-40a0-9980-f38cc2de9e4f
+		summarizeBy: none
+		sourceColumn: market_signal_strength
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Source Diversity'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 5a92d40f-b175-4ee6-a3f9-aa22e6e40f78
+		summarizeBy: none
+		sourceColumn: source_diversity
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Evidence Quality'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: eb9a3d07-996d-4af8-9898-a732d0d4e631
+		summarizeBy: none
+		sourceColumn: evidence_quality
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Evidence Quality Justification'
+		dataType: string
+		isHidden
+		lineageTag: e4f75f5b-f631-495c-b7a3-04b6f671441b
+		summarizeBy: none
+		sourceColumn: evidence_quality_justification
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Novelty Momentum'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 2b082957-aca2-43d9-a42b-1502ae0acaff
+		summarizeBy: none
+		sourceColumn: novelty_momentum
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Strategic Relevance'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 4cd4a9ad-66b9-4dd4-8c84-b89eb0f7f3b2
+		summarizeBy: none
+		sourceColumn: strategic_relevance
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Strategic Relevance Justification'
+		dataType: string
+		isHidden
+		lineageTag: 87b37d59-b444-45f2-939d-621343e60cba
+		summarizeBy: none
+		sourceColumn: strategic_relevance_justification
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Urgency Score'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: d91e79d7-bccc-460f-b84d-8efbd017c354
+		summarizeBy: none
+		sourceColumn: urgency_score
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Attractiveness Score'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: 9853c0a6-9d59-48b3-ac55-4697ed31a3d0
+		summarizeBy: none
+		sourceColumn: total_score
+
+		annotation SummarizationSetBy = User
+
+	column 'Scored At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: c91fd5e4-e958-4f74-a30f-0ed98e050539
+		summarizeBy: none
+		sourceColumn: computed_at
+
+		annotation SummarizationSetBy = User
+
+	column right_to_win_id
+		dataType: int64
+		isHidden
+		lineageTag: 429bb13c-334a-4480-a350-1cae496b403e
+		summarizeBy: none
+		sourceColumn: right_to_win_id
+
+		annotation SummarizationSetBy = User
+
+	column 'Portfolio Distance'
+		dataType: string
+		lineageTag: a18aed63-5c92-49bb-a920-888b35edae92
+		summarizeBy: none
+		sourceColumn: portfolio_distance
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Right-to-Win Score'
+		dataType: double
+		isHidden
+		formatString: 0.0
+		lineageTag: ae50f9e9-c900-44a4-a673-f0697f7ab44e
+		summarizeBy: none
+		sourceColumn: right_to_win_score
+
+		annotation SummarizationSetBy = User
+
+	column 'Matched Assets'
+		dataType: string
+		lineageTag: 40f5e50d-9937-4fc6-af29-8f4f08c02fee
+		summarizeBy: none
+		sourceColumn: matched_assets
+
+		annotation SummarizationSetBy = User
+
+	column 'Raw Right-to-Win Justification'
+		dataType: string
+		isHidden
+		lineageTag: d0676544-ed71-4b29-b0d4-cede1968ab80
+		summarizeBy: none
+		sourceColumn: justification
+
+		annotation SummarizationSetBy = User
+
+	column 'Right-to-Win Scored At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 6093ac12-9014-42e1-a85b-b757be798d5f
+		summarizeBy: none
+		sourceColumn: right_to_win_computed_at
+
+		annotation SummarizationSetBy = User
+
+	/// Attractiveness x Right-to-win quadrant, same rule as pipeline/config.py quadrant() (threshold 7, >= is high); Insufficient Evidence when no signal is linked.
+	column Quadrant
+		dataType: string
+		lineageTag: 20db6a3a-92e1-4408-a32d-8a88cf305b89
+		summarizeBy: none
+		sourceColumn: Quadrant
+		sortByColumn: 'Quadrant Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Quadrant Order'
+		dataType: int64
+		isHidden
+		lineageTag: ef292a9f-c4ab-4fce-bffd-4533cc4b1933
+		summarizeBy: none
+		sourceColumn: Quadrant Order
+
+		annotation SummarizationSetBy = User
+
+	/// Number of signals linked to the opportunity space. Zero puts it in the Insufficient Evidence quadrant.
+	column 'Linked Signals'
+		dataType: int64
+		lineageTag: 7d1e4f0a-3b52-4c9e-9a61-2f8b5c0d4e17
+		summarizeBy: none
+		sourceColumn: linked_signals
+
+	partition Scores = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "latest_scores.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.TransformColumns(Promoted, {}, each if _ = "" then null else _),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"id", Int64.Type}, {"opportunity_space_id", Int64.Type}, {"market_signal_strength", type number}, {"source_diversity", type number}, {"evidence_quality", type number}, {"evidence_quality_justification", type text}, {"novelty_momentum", type number}, {"strategic_relevance", type number}, {"strategic_relevance_justification", type text}, {"urgency_score", type number}, {"total_score", type number}, {"computed_at", type datetime}, {"right_to_win_id", Int64.Type}, {"portfolio_distance", type text}, {"right_to_win_score", type number}, {"matched_assets", type text}, {"justification", type text}, {"right_to_win_computed_at", type datetime}, {"linked_signals", Int64.Type}}, "en-US"),
+				    Quadrant = Table.AddColumn(Typed, "Quadrant", each let a = [total_score], r = [right_to_win_score], t = 7 in if a = null or r = null then null else if [linked_signals] = 0 then "Insufficient Evidence" else if a >= t and r >= t then "Quick Win" else if a >= t then "Strategic Bet" else if r >= t then "Safe but not Hot" else "Deprioritize", type text),
+				    #"Quadrant Order" = Table.AddColumn(Quadrant, "Quadrant Order", each if [Quadrant] = "Quick Win" then 1 else if [Quadrant] = "Strategic Bet" then 2 else if [Quadrant] = "Safe but not Hot" then 3 else if [Quadrant] = "Deprioritize" then 4 else if [Quadrant] = "Insufficient Evidence" then 5 else 6, Int64.Type)
+				in
+				    #"Quadrant Order"
+
+	annotation PBI_ResultType = Table
+

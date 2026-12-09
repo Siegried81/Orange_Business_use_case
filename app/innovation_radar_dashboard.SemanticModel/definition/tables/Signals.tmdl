@@ -1,0 +1,166 @@
+table Signals
+	lineageTag: 6bc9e891-bea1-48de-a441-ba885d556103
+
+	/// Signals linked to the opportunity spaces in context.
+	measure 'Grounding Signal Count' = DISTINCTCOUNT ( 'Opportunity Signals'[signal_id] )
+		formatString: #,0
+		displayFolder: Evidence
+		lineageTag: 45aac751-0f55-46de-8c9b-f5bbccf0d6b1
+
+	measure '# Signals' = COUNTROWS ( 'Signals' )
+		formatString: #,0
+		displayFolder: Evidence
+		lineageTag: c61f8c47-5580-41c9-95a9-55e3ab816d68
+
+	measure '# Sources' = DISTINCTCOUNT ( 'Signals'[Source] )
+		formatString: #,0
+		displayFolder: Evidence
+		lineageTag: a3e16e73-f259-4799-aa36-bf7d3b469aa6
+
+	measure 'Latest Signal Collected' = MAX ( 'Signals'[Collected At] )
+		formatString: yyyy-mm-dd hh:nn
+		displayFolder: Evidence
+		lineageTag: 83a9f6a1-e211-4ab8-a249-038d0a89d5f6
+
+	/// Share of signals published at most 30 days before they were collected.
+	measure '% Fresh Signals' = DIVIDE ( CALCULATE ( [# Signals], KEEPFILTERS ( 'Signals'[Signal Age] = "0-30 days" ) ), [# Signals] )
+		formatString: 0%
+		displayFolder: Evidence
+		lineageTag: 61d9b71d-4dd6-4b9a-8489-bdde08f9e980
+
+	column id
+		dataType: int64
+		isHidden
+		lineageTag: 7a467367-599e-4927-aff2-5e91bf172fd5
+		summarizeBy: none
+		sourceColumn: id
+
+		annotation SummarizationSetBy = User
+
+	column Source
+		dataType: string
+		lineageTag: 54a0773a-c334-4a26-9006-cedc84f28253
+		summarizeBy: none
+		sourceColumn: source_name
+
+		annotation SummarizationSetBy = User
+
+	column 'Source URL'
+		dataType: string
+		lineageTag: 929bec08-7991-46e2-aad9-bc4934d21648
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: source_url
+
+		annotation SummarizationSetBy = User
+
+	column 'Signal Type'
+		dataType: string
+		lineageTag: bab83161-7ffd-47f0-af74-19509d8d0289
+		summarizeBy: none
+		sourceColumn: signal_type
+
+		annotation SummarizationSetBy = User
+
+	column Title
+		dataType: string
+		lineageTag: 36bded9f-241e-4211-9437-c43c14480ff6
+		summarizeBy: none
+		sourceColumn: title
+
+		annotation SummarizationSetBy = User
+
+	column Summary
+		dataType: string
+		lineageTag: 886f73f3-a302-44d5-8de9-ce465b96ac5e
+		summarizeBy: none
+		sourceColumn: summary
+
+		annotation SummarizationSetBy = User
+
+	/// Raw publication date text as scraped; use published_on for dates.
+	column 'Published Date Text'
+		dataType: string
+		lineageTag: 233a4859-2625-4c68-b213-9481061069eb
+		summarizeBy: none
+		sourceColumn: published_date
+
+		annotation SummarizationSetBy = User
+
+	column 'Collected At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: fe56bfae-285f-4c5d-929a-bea6eea4d9fe
+		summarizeBy: none
+		sourceColumn: collected_at
+
+		annotation SummarizationSetBy = User
+
+	column 'Vertical Hint'
+		dataType: string
+		lineageTag: e6840027-b12e-48e0-a500-eb5514da97de
+		summarizeBy: none
+		sourceColumn: vertical_hint
+
+		annotation SummarizationSetBy = User
+
+	column 'Published On'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 75128af7-6e0d-4e22-b85a-9c495f7cd5ca
+		summarizeBy: none
+		sourceColumn: published_on
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Collected Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 3137d6dc-61e1-40ba-9394-059ce1166948
+		summarizeBy: none
+		sourceColumn: Collected Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Days between publication and collection: how fresh the evidence was when the radar picked it up.
+	column 'Signal Age'
+		dataType: string
+		lineageTag: e7a1f7a1-258d-4cea-8c2c-1d231008dd19
+		summarizeBy: none
+		sourceColumn: Signal Age
+		sortByColumn: 'Signal Age Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Signal Age Order'
+		dataType: int64
+		isHidden
+		lineageTag: 4498b8dc-cde3-40db-bd5b-d925b3c1859f
+		summarizeBy: none
+		sourceColumn: Signal Age Order
+
+		annotation SummarizationSetBy = User
+
+	partition Signals = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "signals.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.TransformColumns(Promoted, {}, each if _ = "" then null else _),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"id", Int64.Type}, {"source_name", type text}, {"source_url", type text}, {"signal_type", type text}, {"title", type text}, {"summary", type text}, {"published_date", type text}, {"collected_at", type datetime}, {"vertical_hint", type text}, {"published_on", type date}}, "en-US"),
+				    #"Collected Date" = Table.AddColumn(Typed, "Collected Date", each Date.From([collected_at]), type date),
+				    #"Signal Age Days" = Table.AddColumn(#"Collected Date", "Signal Age Days", each if [published_on] = null or [Collected Date] = null then null else Duration.Days([Collected Date] - [published_on]), Int64.Type),
+				    #"Signal Age" = Table.AddColumn(#"Signal Age Days", "Signal Age", each let d = [Signal Age Days] in if d = null then "Unknown" else if d <= 30 then "0-30 days" else if d <= 90 then "31-90 days" else if d <= 365 then "3-12 months" else "Over 1 year", type text),
+				    #"Signal Age Order" = Table.AddColumn(#"Signal Age", "Signal Age Order", each if [Signal Age] = "0-30 days" then 1 else if [Signal Age] = "31-90 days" then 2 else if [Signal Age] = "3-12 months" then 3 else if [Signal Age] = "Over 1 year" then 4 else 5, Int64.Type),
+				    #"Removed Age Days" = Table.RemoveColumns(#"Signal Age Order", {"Signal Age Days"}),
+				    #"Readable Values" = Table.TransformColumns(#"Removed Age Days", {{"signal_type", each if _ = null then null else Text.Proper(Text.Replace(_, "_", " ")), type text}, {"vertical_hint", each if _ = null then "Unassigned" else _, type text}})
+				in
+				    #"Readable Values"
+
+	annotation PBI_ResultType = Table
+

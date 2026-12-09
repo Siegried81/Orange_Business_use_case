@@ -1,0 +1,34 @@
+/// Bridge: which signals ground which opportunity space.
+table 'Opportunity Signals'
+	isHidden
+	lineageTag: 57a119c5-e4b4-4356-952a-bebe8cfc3b40
+
+	column opportunity_space_id
+		dataType: int64
+		lineageTag: 040cbec9-8c33-4c28-b4b6-6a39fb47ca55
+		summarizeBy: none
+		sourceColumn: opportunity_space_id
+
+		annotation SummarizationSetBy = User
+
+	column signal_id
+		dataType: int64
+		lineageTag: 9f0c31b0-33db-42de-be63-4a4d3e1bd508
+		summarizeBy: none
+		sourceColumn: signal_id
+
+		annotation SummarizationSetBy = User
+
+	partition 'Opportunity Signals' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "opportunity_signals.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.TransformColumns(Promoted, {}, each if _ = "" then null else _),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"opportunity_space_id", Int64.Type}, {"signal_id", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,23 @@
+model Model
+	culture: fr-FR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: fr-BE
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["DataFolder", "Opportunity Spaces", "Scores", "Signals", "Opportunity Signals", "Assets", "Export Info"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table 'Opportunity Spaces'
+ref table Scores
+ref table Signals
+ref table 'Opportunity Signals'
+ref table Assets
+ref table 'Export Info'
+
+ref cultureInfo fr-FR
+

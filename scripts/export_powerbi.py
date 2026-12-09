@@ -11,7 +11,6 @@ Run:
 
 import csv
 import html
-import json
 import os
 import re
 import sqlite3
@@ -25,8 +24,9 @@ sys.path.insert(0, ROOT)
 from pipeline.config import normalize_geography  # noqa: E402
 DB_PATH = os.path.join(ROOT, "radar.db")
 OUT_DIR = os.path.join(ROOT, "app", "powerbi_data")
+# The model is saved as TMDL; the DataFolder parameter lives in expressions.tmdl.
 MODEL_PATH = os.path.join(
-    ROOT, "app", "innovation_radar_dashboard.SemanticModel", "model.bim"
+    ROOT, "app", "innovation_radar_dashboard.SemanticModel", "definition", "expressions.tmdl"
 )
 
 
@@ -169,19 +169,15 @@ def model_data_folder(model_path=MODEL_PATH):
     """Return the DataFolder path stored in the Power BI model, or None.
 
     Power Query has no relative file paths, so the model holds an absolute
-    folder that is only right on the machine that saved it.
+    folder that is only right on the machine that saved it. The TMDL line
+    reads `expression DataFolder = "<folder>" meta [...]`.
     """
     if not os.path.exists(model_path):
         return None
     with open(model_path, encoding="utf-8") as f:
-        model = json.load(f)
-    for expr in model.get("model", {}).get("expressions", []):
-        if expr.get("name") == "DataFolder":
-            text = expr["expression"]
-            text = "".join(text) if isinstance(text, list) else text
-            match = re.match(r'\s*"([^"]*)"', text)
-            return match.group(1) if match else None
-    return None
+        text = f.read()
+    match = re.search(r'^\s*expression\s+DataFolder\s*=\s*"([^"]*)"', text, re.MULTILINE)
+    return match.group(1) if match else None
 
 
 def check_data_folder(model_path=MODEL_PATH, out_dir=OUT_DIR):
