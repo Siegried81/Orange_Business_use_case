@@ -41,7 +41,7 @@ jobs:
       - run: python -m pytest -q --cov=pipeline --cov=llm --cov=radar_cli --cov=app --cov-report=term-missing:skip-covered --cov-fail-under=60
 
   # The job above runs the DAG tests against a stub Airflow (the real one is
-  # not in requirements.txt). This one runs them against Airflow 2.10 itself,
+  # not in requirements.txt). This one runs them against Airflow 3.4 itself,
   # on a Python it supports, with the constraints file it was tested with.
   # Airflow goes in first, under its constraints file; the pipeline's own
   # pins come after, without it. The other order let the constraints file
@@ -55,8 +55,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements-airflow.txt --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.12.txt"
+      - run: pip install -r requirements-airflow.txt --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.4.0/constraints-3.12.txt"
       - run: pip install -r requirements-dev.txt
+      # The test fixture falls back to a stub when `airflow` does not import,
+      # so a broken install would still pass. Fail here instead.
+      - run: python -c "import airflow; from airflow.providers.standard.operators.python import PythonOperator; print(airflow.__version__)"
       - run: python -m pytest tests/test_dag_innovation_radar.py -q
 
   docker:
