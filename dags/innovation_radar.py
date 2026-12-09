@@ -26,7 +26,7 @@ from pathlib import Path
 
 from airflow import DAG
 
-# Airflow 3 location; requirements-airflow.txt pins 3.3+, so there is no 2.x path.
+# Airflow 3 location; requirements-airflow.txt pins 3.4+, so there is no 2.x path.
 from airflow.providers.standard.operators.python import PythonOperator
 
 # The repo root (parent of this dags/ folder) must be importable so the task
