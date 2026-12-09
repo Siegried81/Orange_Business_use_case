@@ -14,7 +14,7 @@ analyze.py    one LLM call per vertical: titles -> (vertical, use_case, technolo
               in taxonomy -> recurring_themes; outside it -> watchlist_terms
 radar_cli.py  create / promote -> opportunity_spaces (UNIQUE on the triple)
               extend_taxonomy.py -> proposals -> `review` (human) -> taxonomy_extensions.json
-radar_cli.py  link: >= 2 shared keywords, per vertical, top_n signals per space
+radar_cli.py  link: >= 2 shared keywords, per vertical, top_n best matches per run
 scoring.py    deterministic sub-scores and urgency; LLM sub-scores, right-to-win,
               enrichment                                               -> scores, right_to_win_scores
 radar_cli.py summary            -> opportunity_spaces_summary.md (generated, git-ignored)
@@ -25,6 +25,24 @@ scripts/export_powerbi.py       -> app/powerbi_data/*.csv -> app/innovation_rada
 Link runs before score, so a space is scored on its own linked signals, not on everything collected for its vertical. `radar_cli.py all` runs the chain in order. `dags/innovation_radar.py` runs the same stages as one daily Airflow task each (init_db, ingest, analyze, extend_taxonomy, create, promote, link, score, summary).
 
 Data model: `signals` is deduplicated on `(source_url, title)`. `opportunity_signals` links signals to spaces. `scores` and `right_to_win_scores` hold one current row per space (`insert_score()` updates in place) and every read uses them. `score_history` and `right_to_win_history` get a copy of each accepted write, with the label and triple stored and no foreign key, because `wipe` resets the id sequence. `watchlist_terms`, `recurring_themes` and `proposals` drive taxonomy growth.
+
+### Modules
+
+| Module | Owns |
+|---|---|
+| `pipeline/config.py` | Verticals and search seeds, the closed taxonomy (+ `taxonomy_extensions.json`), source queries and rate-limit settings, the Orange Business catalog (assets, customer references, analyst facts, capability stats), roles, personas, geographies (`normalize_geography()`), `STRONG_THRESHOLD`, `quadrant()`, `TAXONOMY_PROPOSAL_THRESHOLD`. |
+| `pipeline/ingest.py` | One fetcher per source, `safe_run()` isolation, feeds downloaded with a timeout and an error on HTTP failure, disk-backed GDELT and Semantic Scholar cooldowns (`logs/.source_cooldowns.json`), pauses after each Google News and arXiv request (`GOOGLE_NEWS_SLEEP_SECONDS`, `ARXIV_SLEEP_SECONDS`), timestamped run log. |
+| `pipeline/analyze.py` | Theme extraction: `_call_theme_extraction_llm()` (the only LLM boundary), `_classify_themes()` (pure, unit-tested); `--from=` resumes after a quota stop. |
+| `pipeline/theme_promotion.py` | Tracks valid themes across runs; feeds `promote`. |
+| `pipeline/extend_taxonomy.py` | Watchlist term to proposal once its frequency reaches `TAXONOMY_PROPOSAL_THRESHOLD`. |
+| `pipeline/taxonomy_validation.py` | Rejects bare generic terms ("AI") while keeping compounds ("Generative AI"). |
+| `pipeline/ahp.py` | AHP priority vector and consistency ratio from `ahp_weights.xlsx`. |
+| `pipeline/scoring.py` | Every formula in section 2, the four scoring LLM calls (evidence quality, strategic relevance, right-to-win, enrichment), and the flags `--force`, `--from/--to`, `--refresh`, `--weights`, `--recalibrate-*`, `--rescue-fallback`, `--prune-scores`; at the end of a scoring run, scores older than 3 days get their deterministic part refreshed. |
+| `pipeline/db.py` | Schema, all queries, duplicate-triple cleanup and `UNIQUE` index, latest-score queries with an `id DESC` tiebreaker, foreign-key repair, append-only score history. |
+| `llm/llm_client.py` | Provider chain, Groq key rotation, JSON extraction. |
+| `radar_cli.py` | `create`, `promote`, `link`, `summary [--top N] [--output PATH]`, `review`, `watchlist`, `themes`, `calibrate`, `dedupe`, `delete`, `scores`, `all`. |
+| `app/streamlit_app.py` | Radar (cartesian axes, so clicks register) and bubble views, sidebar filters, per-space breakdown and next actions per role, data dates, pipeline-growth section. |
+| `scripts/` | `derive_caps.py` and `rtw_bonus_sensitivity.py` (read-only), `export_powerbi.py` (opens `radar.db` read-only, writes the six CSV files, warns when the model's `DataFolder` points elsewhere), `update-all.ps1` / `update-all.sh` (back up, fast-forward and rebuild every repo under a folder; skip repos with uncommitted changes). |
 
 ## 2. Scores
 
@@ -95,7 +113,7 @@ A missing score gives no quadrant. A space with no linked signal is "insufficien
 
 Each fetcher runs inside `safe_run()`, so a failing source is logged and skipped. Feeds are downloaded with a timeout and an HTTP error status raises, so an error page can't pass as "no news". GDELT and Semantic Scholar cooldowns persist in `logs/.source_cooldowns.json`. Google News and arXiv are paced (`GOOGLE_NEWS_SLEEP_SECONDS` = 1, `ARXIV_SLEEP_SECONDS` = 3).
 
-`link` attaches a signal to a space when its title shares `MIN_KEYWORD_OVERLAP` (2) or more keywords with the space's use case and technology, within the same vertical and excluding `NON_TECH_SOURCES`. It keeps the best `top_n` (56) per space, and first removes existing links that no longer meet the rule.
+`link` attaches a signal to a space when its title shares `MIN_KEYWORD_OVERLAP` (2) or more keywords with the space's use case and technology, within the same vertical and excluding `NON_TECH_SOURCES`. It first removes existing links that no longer meet the rule, then adds the best `top_n` (56) matches of this run. Older links that still meet the rule stay, so a space can end up with more than 56.
 
 Taxonomy growth: a watchlist term whose frequency reaches `TAXONOMY_PROPOSAL_THRESHOLD` (5) becomes a proposal (`extend_taxonomy.py`), and a valid theme seen `RECURRING_THEME_PROMOTION_THRESHOLD` (2) times becomes a space (`promote`). `taxonomy_validation.py` rejects bare generic terms ("AI") but keeps compounds ("Generative AI").
 
@@ -103,7 +121,7 @@ Taxonomy growth: a watchlist term whose frequency reaches `TAXONOMY_PROPOSAL_THR
 
 Five kinds of call: theme extraction, evidence quality, strategic relevance, right-to-win, and enrichment (role, buyer persona, geographies, horizon, domain, one next action per role). Each is a single call with a fixed prompt and one JSON answer. No agent, no tools, no loop. Anything countable (volume, diversity, momentum, urgency, linking) stays out of the LLM.
 
-- **Providers**: with `LLM_PROVIDER=auto`, Groq (up to 5 keys, rotated on 429 and quota errors), then SambaNova, then local Ollama. A provider without a key is skipped. Temperature is 0.
+- **Providers**: with `LLM_PROVIDER=auto`, Groq (up to 5 keys, rotated on 429 and quota errors), then SambaNova, then local Ollama. A provider without a key is skipped. Groq and SambaNova get temperature 0. Ollama gets none, so it uses the model's default.
 - **Closed vocabularies**: use cases and technologies must come from the taxonomy, anything else goes to the watchlist. Role, buyer persona, horizon and domain are checked against their lists and become `None` when off them, and a `None` never erases a stored value. Geography is reduced to region names from `GEOS` by `normalize_geography()`.
 - **Grounding**: the strategic-relevance and right-to-win prompts embed the real asset catalog and customer references.
 - **Fallbacks**: a missing required key (`score`, `portfolio_distance`, `role`) makes the whole result fall back (neutral 5.0, L4, "review manually"). Finite scores outside 0-10 are clamped. A fallback result carries the word "unavailable" (`FALLBACK_MARKER`) in its justification. The database refuses to let it overwrite a real score or real enrichment, and a scoring run where no provider answered exits non-zero. `--rescue-fallback` re-scores the spaces still on a fallback.
@@ -114,8 +132,8 @@ Temperature 0 doesn't make runs identical. Right-to-win in particular can move a
 ## 5. Limits
 
 - The committed `radar.db` is a snapshot. A fresh ingest returns different news, so a new run won't reproduce its figures.
-- Scores older than 3 days get their deterministic part refreshed automatically at the start of a scoring run. The LLM parts only change on a rescore (`--force`).
+- At the end of a scoring run, scores older than 3 days get their deterministic part refreshed. A run with nothing to score stops before that step, so use `python -m pipeline.scoring --refresh` to refresh without any LLM call. The LLM parts only change on a rescore (`--force`).
 - Right-to-win and strategic relevance are judged against public Orange Business data. Weights and thresholds aren't fitted to won/lost outcomes.
 - `PARTNER_TIERS` is unused by any prompt (see the README).
 
-To rerun by hand: `python radar_cli.py all`, or the stages one at a time (`python -m pipeline.ingest`, `python -m pipeline.analyze`, `radar_cli.py create`, `promote`, `link`, `python -m pipeline.scoring`, `radar_cli.py summary`). `python scripts/export_powerbi.py` writes the CSVs for Power BI. `python -m pytest -q` runs the offline suite.
+To rerun by hand: `python radar_cli.py all`, or the stages one at a time (`python -m pipeline.ingest`, `python -m pipeline.analyze`, `python radar_cli.py create`, `python radar_cli.py promote`, `python radar_cli.py link`, `python -m pipeline.scoring`, `python radar_cli.py summary`). `python scripts/export_powerbi.py` writes the CSVs for Power BI. `python -m pytest -q` runs the offline suite.

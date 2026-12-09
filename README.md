@@ -81,3 +81,11 @@ CI (`.github/workflows/tests.yml`) runs four jobs: lint; pytest with a coverage 
 [Technical deep dive](docs/technical_deep_dive.md), [decision log](docs/decisions.md), [security policy](SECURITY.md).
 
 Started as a BeCode team assignment with Hiba, Irene and Gaetan. The team's version is in [its own repository](https://github.com/amellalajiba-sys/Orange_use_case); this repo is my continuation.
+
+<details>
+<summary>More screenshots</summary>
+
+![Radar view](screenshots/radar.png)
+![Detail panel](screenshots/top_OS.png)
+
+</details>
