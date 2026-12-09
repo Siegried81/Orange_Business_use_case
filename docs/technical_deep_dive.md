@@ -14,7 +14,7 @@ analyze.py    one LLM call per vertical: titles -> (vertical, use_case, technolo
               in taxonomy -> recurring_themes; outside it -> watchlist_terms
 radar_cli.py  create / promote -> opportunity_spaces (UNIQUE on the triple)
               extend_taxonomy.py -> proposals -> `review` (human) -> taxonomy_extensions.json
-radar_cli.py  link: >= 2 shared keywords, per vertical, top_n best matches per run
+radar_cli.py  link: >= 2 shared keywords, own vertical + cross-vertical, top_n best per run
 scoring.py    deterministic sub-scores and urgency; LLM sub-scores, right-to-win,
               enrichment                                               -> scores, right_to_win_scores
 radar_cli.py summary            -> opportunity_spaces_summary.md (generated, git-ignored)
@@ -113,7 +113,7 @@ A missing score gives no quadrant. A space with no linked signal is "insufficien
 
 Each fetcher runs inside `safe_run()`, so a failing source is logged and skipped. Feeds are downloaded with a timeout and an HTTP error status raises, so an error page can't pass as "no news". GDELT and Semantic Scholar cooldowns persist in `logs/.source_cooldowns.json`. Google News and arXiv are paced (`GOOGLE_NEWS_SLEEP_SECONDS` = 1, `ARXIV_SLEEP_SECONDS` = 3).
 
-`link` attaches a signal to a space when its title shares `MIN_KEYWORD_OVERLAP` (2) or more keywords with the space's use case and technology, within the same vertical and excluding `NON_TECH_SOURCES`. It first removes existing links that no longer meet the rule, then adds the best `top_n` (56) matches of this run. Older links that still meet the rule stay, so a space can end up with more than 56.
+`link` attaches a signal to a space when its title shares `MIN_KEYWORD_OVERLAP` (2) or more keywords with the space's use case and technology, excluding `NON_TECH_SOURCES`. Candidates are the signals of the space's vertical plus those with no vertical or one outside the list: vendor blogs and Hacker News are tagged `Cross-vertical`, so they can link to any vertical. It first removes existing links that no longer meet the rule, then adds the best `top_n` (56) matches of this run. Older links that still meet the rule stay, so a space can end up with more than 56.
 
 Taxonomy growth: a watchlist term whose frequency reaches `TAXONOMY_PROPOSAL_THRESHOLD` (5) becomes a proposal (`extend_taxonomy.py`), and a valid theme seen `RECURRING_THEME_PROMOTION_THRESHOLD` (2) times becomes a space (`promote`). `taxonomy_validation.py` rejects bare generic terms ("AI") but keeps compounds ("Generative AI").
 
@@ -132,8 +132,8 @@ Temperature 0 doesn't make runs identical. Right-to-win in particular can move a
 ## 5. Limits
 
 - The committed `radar.db` is a snapshot. A fresh ingest returns different news, so a new run won't reproduce its figures.
-- At the end of a scoring run, scores older than 3 days get their deterministic part refreshed. A run with nothing to score stops before that step, so use `python -m pipeline.scoring --refresh` to refresh without any LLM call. The LLM parts only change on a rescore (`--force`).
+- At the end of a scoring run, scores older than 3 days get their deterministic part refreshed. A run with nothing to score stops before that step, so use `python -m pipeline.scoring --refresh` to refresh without any LLM call. The LLM parts only change on a rescore (`--force`), or with `--rescue-fallback` for spaces still on a fallback score.
 - Right-to-win and strategic relevance are judged against public Orange Business data. Weights and thresholds aren't fitted to won/lost outcomes.
 - `PARTNER_TIERS` is unused by any prompt (see the README).
 
-To rerun by hand: `python radar_cli.py all`, or the stages one at a time (`python -m pipeline.ingest`, `python -m pipeline.analyze`, `python radar_cli.py create`, `python radar_cli.py promote`, `python radar_cli.py link`, `python -m pipeline.scoring`, `python radar_cli.py summary`). `python scripts/export_powerbi.py` writes the CSVs for Power BI. `python -m pytest -q` runs the offline suite.
+To rerun by hand: `python radar_cli.py all`, or the stages one at a time (`python -m pipeline.ingest`, `python -m pipeline.analyze`, `python -m pipeline.extend_taxonomy`, `python radar_cli.py create`, `python radar_cli.py promote`, `python radar_cli.py link`, `python -m pipeline.scoring`, `python radar_cli.py summary`). `python scripts/export_powerbi.py` writes the CSVs for Power BI. `python -m pytest -q` runs the offline suite.
