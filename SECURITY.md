@@ -1,35 +1,17 @@
 # Security policy
 
-## Supported versions
-
-This is a portfolio and training project with no releases. Only the latest
-commit on `main` is maintained; fixes land there and nowhere else.
+This is a portfolio and training project with no releases. Only the latest commit on `main` is maintained, and fixes land there.
 
 ## Reporting a vulnerability
 
-Please do **not** open a public issue for a security problem.
+Don't open a public issue. Use the repository's **Security** tab, then **Report a vulnerability**. If that button isn't there, open an issue titled "Security contact" with no details and a private channel will be arranged.
 
-Use GitHub's private reporting instead: the **Security** tab of this repository,
-then **Report a vulnerability**. If that button is not available, open an issue
-titled "Security contact" with no details, and a private channel will be
-arranged.
-
-Include what you found, how to reproduce it, and what an attacker gains. You can
-expect a first answer within seven days; a confirmed issue is fixed on `main`
-and credited in the fix unless you prefer otherwise.
+Say what you found, how to reproduce it and what an attacker gains. Expect a first answer within seven days. A confirmed issue is fixed on `main` and credited in the fix, unless you'd rather it wasn't.
 
 ## Secrets
 
-Every key and token is read from a local `.env` that git ignores; `.env.example`
-lists the names with empty values. A credential that appears in this
-repository's history is a vulnerability in its own right: report it the same
-way, and it will be revoked rather than merely deleted.
+Keys are read from a local `.env` that git ignores. `.env.example` lists the names with empty values: `GROQ_API_KEY` (and `_2` to `_5`), `SAMBANOVA_API_KEY`, `NEWSAPI_AI_KEY`, `SEMANTIC_SCHOLAR_API_KEY`. A credential found in the repository's history counts as a vulnerability: report it the same way, and it will be revoked, not just deleted.
 
-## What is in scope here
+## Scope
 
-- The radar stores public market signals in `radar.db`; it holds no customer
-  data.
-- Keys: `GROQ_API_KEY*`, `SAMBANOVA_API_KEY`,
-  `NEWSAPI_AI_KEY`, `SEMANTIC_SCHOLAR_API_KEY`.
-- In scope: a fetched signal that changes the model's instructions, and the
-  dashboard exposing anything beyond the scored opportunities.
+`radar.db` holds public market signals and no customer data. In scope: a fetched signal that changes the model's instructions, and the dashboard exposing anything beyond the scored opportunities.

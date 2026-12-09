@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.11.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "7e22488b43e6ced62844",
   "position": {
-    "x": 944.67065868263478,
+    "x": 944.79638009049768,
     "y": 0,
     "z": 2000,
-    "height": 100,
-    "width": 335.32934131736528,
+    "height": 88.615384615384613,
+    "width": 334.91402714932127,
     "tabOrder": 2000
   },
   "visual": {
@@ -23,7 +23,7 @@
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontFamily": "Consolas",
-                      "fontSize": "14pt"
+                      "fontSize": "12pt"
                     }
                   }
                 ]
@@ -35,7 +35,7 @@
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontFamily": "Consolas",
-                      "fontSize": "14pt"
+                      "fontSize": "12pt"
                     }
                   }
                 ]
@@ -47,7 +47,7 @@
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontFamily": "Consolas",
-                      "fontSize": "14pt"
+                      "fontSize": "12pt"
                     }
                   }
                 ]
@@ -59,7 +59,7 @@
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontFamily": "Consolas",
-                      "fontSize": "14pt"
+                      "fontSize": "12pt"
                     }
                   }
                 ]

@@ -26,11 +26,8 @@ from pathlib import Path
 
 from airflow import DAG
 
-# PythonOperator moved packages in Airflow 3; the fallback keeps 2.x working.
-try:
-    from airflow.providers.standard.operators.python import PythonOperator
-except ImportError:  # Airflow 2.x
-    from airflow.operators.python import PythonOperator
+# Airflow 3 location; requirements-airflow.txt pins 3.3+, so there is no 2.x path.
+from airflow.providers.standard.operators.python import PythonOperator
 
 # The repo root (parent of this dags/ folder) must be importable so the task
 # callables can reach `radar_cli` and the `pipeline` package. Point Airflow's

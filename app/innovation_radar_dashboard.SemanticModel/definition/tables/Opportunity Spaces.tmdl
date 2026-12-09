@@ -1,0 +1,191 @@
+table 'Opportunity Spaces'
+	lineageTag: 0c4223ca-3d73-463a-979d-8cc0f63d3fe6
+
+	column id
+		dataType: int64
+		isHidden
+		lineageTag: 7fe7ff32-3a48-4175-8a3c-d651edf2b331
+		summarizeBy: none
+		sourceColumn: id
+
+		annotation SummarizationSetBy = User
+
+	/// Pipeline run that last registered or refreshed this opportunity space (UTC).
+	column 'Run ID'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 9780b276-655a-45da-82b1-484a1c047bf6
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = User
+
+	column Label
+		dataType: string
+		lineageTag: cae31a06-5b15-4ac4-9fb2-c64b07e107f1
+		summarizeBy: none
+		sourceColumn: label
+
+		annotation SummarizationSetBy = User
+
+	column Vertical
+		dataType: string
+		lineageTag: a98d5f73-e210-4a2d-80db-d401ba735c88
+		summarizeBy: none
+		sourceColumn: vertical
+
+		annotation SummarizationSetBy = User
+
+	column 'Use Case'
+		dataType: string
+		lineageTag: ff52257a-f685-4c6e-9831-8342e84eb75d
+		summarizeBy: none
+		sourceColumn: use_case
+
+		annotation SummarizationSetBy = User
+
+	column Technology
+		dataType: string
+		lineageTag: 07a0e416-69b6-4b76-93cd-5a67fafde3b7
+		summarizeBy: none
+		sourceColumn: technology
+
+		annotation SummarizationSetBy = User
+
+	column 'Created At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 949a55fc-a2e4-4302-b125-f13a037307dd
+		summarizeBy: none
+		sourceColumn: created_at
+
+		annotation SummarizationSetBy = User
+
+	column 'Last Refreshed'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 09689923-f82a-4868-aa2c-31cfb4d15438
+		summarizeBy: none
+		sourceColumn: last_refreshed
+
+		annotation SummarizationSetBy = User
+
+	/// Orange Business team that owns the opportunity (Strategist / Sales / Presales).
+	column 'Owning Team'
+		dataType: string
+		lineageTag: d7671481-910f-4248-975e-c4112ec7a1cc
+		summarizeBy: none
+		sourceColumn: persona
+
+		annotation SummarizationSetBy = User
+
+	column Geography
+		dataType: string
+		lineageTag: 4c3197ac-5c94-4894-9f7c-f50a36b0b71f
+		summarizeBy: none
+		sourceColumn: geography
+
+		annotation SummarizationSetBy = User
+
+	column Horizon
+		dataType: string
+		lineageTag: 7b1a1457-40a4-4c15-93c1-a6ae824a3b2f
+		summarizeBy: none
+		sourceColumn: horizon
+		sortByColumn: 'Horizon Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Horizon Order'
+		dataType: int64
+		isHidden
+		lineageTag: 33931f84-f1d5-4746-9681-26b75d6bc727
+		summarizeBy: none
+		sourceColumn: Horizon Order
+
+		annotation SummarizationSetBy = User
+
+	column 'Next Action'
+		dataType: string
+		lineageTag: 08111f9c-c72d-4bfc-ae61-c7cc412b534d
+		summarizeBy: none
+		sourceColumn: next_action
+
+		annotation SummarizationSetBy = User
+
+	column Domain
+		dataType: string
+		lineageTag: d70fd1e3-b717-4098-9af3-8ad5ae50a532
+		summarizeBy: none
+		sourceColumn: domain
+
+		annotation SummarizationSetBy = User
+
+	column 'Buyer Persona'
+		dataType: string
+		lineageTag: d39465d9-7ee1-4060-a57b-101c751ff9c6
+		summarizeBy: none
+		sourceColumn: buyer_persona
+
+		annotation SummarizationSetBy = User
+
+	column 'Next Action (Strategist)'
+		dataType: string
+		lineageTag: e6095047-97cd-46c9-83cd-ad8802a19062
+		summarizeBy: none
+		sourceColumn: next_action_strategist
+
+		annotation SummarizationSetBy = User
+
+	column 'Next Action (Sales)'
+		dataType: string
+		lineageTag: 887e8ea9-e771-4094-9e80-be88dd4170f5
+		summarizeBy: none
+		sourceColumn: next_action_sales
+
+		annotation SummarizationSetBy = User
+
+	column 'Next Action (Presales)'
+		dataType: string
+		lineageTag: 7f0ba208-e46e-476a-bb56-d99d586f3249
+		summarizeBy: none
+		sourceColumn: next_action_presales
+
+		annotation SummarizationSetBy = User
+
+	/// Label plus run date; the drillthrough key.
+	column 'Display Label'
+		dataType: string
+		lineageTag: 7d34725a-102a-479b-9d4c-c2043d2d7309
+		summarizeBy: none
+		sourceColumn: Display Label
+
+		annotation SummarizationSetBy = User
+
+	column 'Run Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 0f4e29bc-86b1-46e6-9945-5929a2ae147b
+		summarizeBy: none
+		sourceColumn: Run Date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition 'Opportunity Spaces' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "opportunity_spaces.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Blanks = Table.TransformColumns(Promoted, {}, each if _ = "" then null else _),
+				    Typed = Table.TransformColumnTypes(Blanks, {{"id", Int64.Type}, {"run_id", type datetime}, {"label", type text}, {"vertical", type text}, {"use_case", type text}, {"technology", type text}, {"created_at", type datetime}, {"last_refreshed", type datetime}, {"persona", type text}, {"geography", type text}, {"horizon", type text}, {"next_action", type text}, {"domain", type text}, {"buyer_persona", type text}, {"next_action_strategist", type text}, {"next_action_sales", type text}, {"next_action_presales", type text}}, "en-US"),
+				    #"Display Label" = Table.AddColumn(Typed, "Display Label", each if [run_id] = null then [label] else [label] & " (" & Date.ToText(Date.From([run_id]), "yyyy-MM-dd") & ")", type text),
+				    #"Run Date" = Table.AddColumn(#"Display Label", "Run Date", each Date.From([run_id]), type date),
+				    #"Horizon Order" = Table.AddColumn(#"Run Date", "Horizon Order", each if [horizon] = "Now" then 1 else if [horizon] = "Next" then 2 else if [horizon] = "Later" then 3 else 4, Int64.Type)
+				in
+				    #"Horizon Order"
+
+	annotation PBI_ResultType = Table
+
