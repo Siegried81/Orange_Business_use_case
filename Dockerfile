@@ -1,10 +1,10 @@
 # Container image for the Innovation Radar dashboard (Streamlit) and pipeline.
 #
 # Why it is built this way:
-# - python:3.12-slim: a small Debian base with wheels for every pinned
+# - python:3.15-slim: a small Debian base with wheels for every pinned
 #   dependency (pandas, plotly, streamlit), so no compiler is installed.
-#   CI runs pytest on Python 3.12 too, then the docker job runs the same suite
-#   inside the `test` stage of this file (same Python, plus pytest).
+#   The CI pytest job runs on 3.12; the docker job runs the same suite inside
+#   the `test` stage of this file, so 3.15 is tested too.
 # - requirements.txt is installed BEFORE the source is copied, so a code change
 #   rebuilds only the last, cheap layer.
 # - Two stages: `test` adds requirements-dev.txt (pytest, ruff) on top of the

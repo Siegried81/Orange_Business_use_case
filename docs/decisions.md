@@ -56,7 +56,9 @@ Decisions that still hold, with the reason and when to revisit. How the code got
 
 **Airflow 3.3 is the floor (2026-12-08).** CVE-2026-33264 lets a DAG author run code on the scheduler through a crafted serialized trigger, and no 2.x release fixes it. `requirements-airflow.txt` moved from `>=2.9,<3.0` to `>=3.3.0,<4.0`, and the CI DAG job installs 3.4.0 under its constraints file. The DAG already used `schedule=` and the Airflow 3 import, so only the 2.x fallback import went, and the test stub mirrors the Airflow 3 module path. Advisory: https://lists.apache.org/thread/otvdw8qt2y7xy2n5nq9xby9ky4rf5ltj
 
-**The Docker image carries no test tooling (2026-11-22).** The `Dockerfile` has a `test` stage (adds `requirements-dev.txt`) used only by CI, and a last `prod` stage that's the default and what Render builds. Python is 3.12, the version CI tests.
+**The Docker image carries no test tooling (2026-11-22).** The `Dockerfile` has a `test` stage (adds `requirements-dev.txt`) used only by CI, and a last `prod` stage that's the default and what Render builds.
+
+**The image runs Python 3.15 (2026-12-09).** Dependabot bumped the base image and the CI docker job runs the whole suite inside it, so 3.15 is tested there; the pytest job stays on 3.12. Airflow keeps its own 3.12 environment, since Airflow 3.4 excludes 3.15. Revisit the pytest job's version if a 3.15-only break ever shows up late.
 
 ## Scope
 
