@@ -57,7 +57,7 @@ radar.db      committed SQLite snapshot, served by the deployed dashboard
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest -q      # 308 tests, offline
+python -m pytest -q      # 309 tests, offline
 ruff check .
 ```
 
@@ -67,7 +67,7 @@ CI (`.github/workflows/tests.yml`) runs four jobs: lint; pytest with a coverage 
 
 - **Render / Docker**: `render.yaml` builds the `Dockerfile` (default stage, no test tooling) and serves the committed `radar.db`. Commit a new database to refresh it.
 - **Streamlit Community Cloud**: point it at `app/streamlit_app.py`. No secret needed.
-- **Airflow**: `dags/innovation_radar.py` runs the pipeline daily. Install `requirements-airflow.txt` in its own Python 3.12 environment. Airflow 3.3 is the minimum (CVE-2026-33264, see [decisions](docs/decisions.md)).
+- **Airflow**: `dags/innovation_radar.py` runs the pipeline daily. Install `requirements-airflow.txt` in its own Python 3.12 environment. Airflow 3.4 is the minimum (CVE-2026-33264 and later CVEs, see [decisions](docs/decisions.md)).
 
 ## Limits
 

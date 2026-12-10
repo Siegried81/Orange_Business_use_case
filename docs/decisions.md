@@ -54,7 +54,9 @@ Decisions that still hold, with the reason and when to revisit. How the code got
 
 **An Airflow DAG runs the same stages as `radar_cli.py all` (2026-11-04).** One `@daily` task per stage, `catchup=False`. Airflow has its own `requirements-airflow.txt` (Python 3.12, own environment) because its dependency tree conflicts with the pipeline's pins. CI runs the DAG tests against a stub Airflow in the main job and against the real Airflow in a second job.
 
-**Airflow 3.3 is the floor (2026-12-08).** CVE-2026-33264 lets a DAG author run code on the scheduler through a crafted serialized trigger, and no 2.x release fixes it. `requirements-airflow.txt` moved from `>=2.9,<3.0` to `>=3.3.0,<4.0`, and the CI DAG job installs 3.4.0 under its constraints file. The DAG already used `schedule=` and the Airflow 3 import, so only the 2.x fallback import went, and the test stub mirrors the Airflow 3 module path. Advisory: https://lists.apache.org/thread/otvdw8qt2y7xy2n5nq9xby9ky4rf5ltj
+**Airflow 3.3 was the floor (2026-12-08, superseded by the 3.4 floor below).** CVE-2026-33264 lets a DAG author run code on the scheduler through a crafted serialized trigger, and no 2.x release fixes it. `requirements-airflow.txt` moved from `>=2.9,<3.0` to `>=3.3.0,<4.0`, and the CI DAG job installs 3.4.0 under its constraints file. The DAG already used `schedule=` and the Airflow 3 import, so only the 2.x fallback import went, and the test stub mirrors the Airflow 3 module path. Advisory: https://lists.apache.org/thread/otvdw8qt2y7xy2n5nq9xby9ky4rf5ltj
+
+**Airflow 3.4 is the floor (2026-12-09).** OSV lists 15 CVEs against 3.3.0 (CVE-2026-58076 and CVE-2026-67260 among them, both deserialization) and 3 against 3.3.1; 3.3.2 and 3.4.0 have none. The floor moved from `>=3.3.0` to `>=3.4.0`. 3.3.2 is clean too, but CI only tests 3.4.0, so the floor tracks the tested version. Counts checked on 2026-12-09 at https://osv.dev/list?ecosystem=PyPI&q=apache-airflow
 
 **The Docker image carries no test tooling (2026-11-22).** The `Dockerfile` has a `test` stage (adds `requirements-dev.txt`) used only by CI, and a last `prod` stage that's the default and what Render builds.
 
