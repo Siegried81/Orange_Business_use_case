@@ -2,7 +2,9 @@
 
 Turns external market signals (news, research, regulation, public procurement) into scored, ranked Opportunity Spaces for an Orange Business use case, and shows them in a Streamlit dashboard.
 
-Live demo: https://orangebusinessusecase.streamlit.app/
+Live demo: https://orangebusinessusecase.streamlit.app/ (it sleeps when nobody uses it, so click the wake-up button first)
+
+Docker image: [`siegried/orange-business`](https://hub.docker.com/r/siegried/orange-business) (built from the 8 November 2026 commit, older than `main`)
 
 ![Innovation Radar dashboard: overview, radar and the top opportunity space](screenshots/homepage_top_OS.png)
 
